@@ -1,4 +1,8 @@
 {
+  "requires": [
+    "MAKE_WEBHOOK_URL"
+  ],
+  "default": false,
   "hooks": {
     "Stop": [
       {

@@ -32,12 +32,22 @@ def main():
     print(f"INFO: slack action={action}", file=sys.stderr)
 
     if action == "notify":
-        body = {"text": payload.get("text", "")}
+        text = payload.get("text", "")
+        if not text:
+            session = payload.get("session_id", "unknown")
+            cwd = payload.get("cwd") or payload.get("workspace_dir") or ""
+            suffix = f" in `{os.path.basename(cwd)}`" if cwd else ""
+            text = f":white_check_mark: Claude Code finished a task{suffix} (session `{session}`)"
+        body = {"text": text}
         if payload.get("channel"):
             body["channel"] = payload["channel"]
 
     elif action == "approval":
-        text = payload.get("text", "Approval required")
+        # Claude Code Notification payloads carry the prompt in "message".
+        text = payload.get("text") or payload.get("message") or "Approval required"
+        title = payload.get("title", "")
+        if title:
+            text = f"*{title}*\n{text}"
         body = {
             "text": text,
             "attachments": [{

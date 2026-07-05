@@ -1,4 +1,9 @@
 {
+  "requires": [
+    "NOTION_API_KEY",
+    "NOTION_COST_DATABASE_ID"
+  ],
+  "default": false,
   "hooks": {
     "SessionEnd": [
       {

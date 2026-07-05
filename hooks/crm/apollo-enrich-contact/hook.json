@@ -1,4 +1,8 @@
 {
+  "requires": [
+    "APOLLO_API_KEY"
+  ],
+  "default": false,
   "hooks": {
     "PostToolUse": [
       {

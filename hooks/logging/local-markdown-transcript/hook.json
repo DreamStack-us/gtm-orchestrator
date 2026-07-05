@@ -1,4 +1,6 @@
 {
+  "requires": [],
+  "default": true,
   "hooks": {
     "SessionEnd": [
       {

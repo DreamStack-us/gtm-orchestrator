@@ -1,4 +1,9 @@
 {
+  "requires": [
+    "GOOGLE_SHEETS_API_KEY",
+    "GOOGLE_SHEETS_SPREADSHEET_ID"
+  ],
+  "default": false,
   "hooks": {
     "Stop": [
       {

@@ -10,14 +10,19 @@
 #   ./scripts/install.sh --agents-only   # install only agents + commands
 #   ./scripts/install.sh --hooks-only    # merge hooks into settings.json only
 #   ./scripts/install.sh --hooks=slack-ping-on-stop,attio-upsert-company  # cherry-pick
+#   ./scripts/install.sh --all-hooks     # every hook whose .env keys are set
 #   ./scripts/install.sh --yes           # non-interactive
 #
 # What it does:
-#   1. Ensures CLAUDE_GTM_DIR is set in ~/.zshrc or ~/.bashrc.
+#   1. Sets CLAUDE_GTM_DIR in ~/.claude/settings.json "env" (hooks run as
+#      non-interactive bash and never see shell profiles) and, as a
+#      convenience for manual runs, in ~/.zshrc or ~/.bashrc.
 #   2. Copies (or symlinks) skills/<name>/SKILL.md → ~/.claude/skills/<name>/SKILL.md.
 #   3. Copies (or symlinks) agents/*.md → ~/.claude/agents/.
 #   4. Copies (or symlinks) agents/commands/*.md → ~/.claude/commands/.
-#   5. Merges every hook.json into ~/.claude/settings.json (with backup).
+#   5. Merges hook.json files into ~/.claude/settings.json (with backup).
+#      By default only hooks marked "default": true whose "requires" env keys
+#      are set in .env are merged — see scripts/lib/select-hooks.py.
 #   6. Records what was installed in ~/.claude/.gtm-installed.json.
 
 set -euo pipefail
@@ -35,6 +40,7 @@ DO_AGENTS=1
 DO_HOOKS=1
 ASSUME_YES=0
 HOOK_FILTER=""
+ALL_HOOKS=0
 
 for arg in "$@"; do
   case "$arg" in
@@ -44,6 +50,7 @@ for arg in "$@"; do
     --agents-only)  DO_SKILLS=0; DO_HOOKS=0 ;;
     --hooks-only)   DO_SKILLS=0; DO_AGENTS=0 ;;
     --hooks=*)      HOOK_FILTER="${arg#--hooks=}" ;;
+    --all-hooks)    ALL_HOOKS=1 ;;
     --yes|-y)       ASSUME_YES=1 ;;
     -h|--help)
       sed -n '2,25p' "$0"; exit 0 ;;
@@ -79,8 +86,14 @@ echo ""
 mkdir -p "$CLAUDE_HOME"
 
 # ---------------------------------------------------------------------------
-# 1. CLAUDE_GTM_DIR in shell profile
+# 1. CLAUDE_GTM_DIR — settings.json env block (reaches hooks) + shell profile
 # ---------------------------------------------------------------------------
+# Claude Code runs hooks as non-interactive bash: shell profiles are never
+# sourced, so the settings.json "env" block is the only reliable channel.
+python3 "$ROOT/scripts/lib/settings-env.py" "$SETTINGS_FILE" "CLAUDE_GTM_DIR=$ROOT"
+echo "  set CLAUDE_GTM_DIR in $SETTINGS_FILE env block"
+
+# Shell-profile export is a convenience for running orchestrator/run.sh by hand.
 PROFILE="$HOME/.zshrc"
 [[ "${SHELL:-}" == */bash ]] && PROFILE="$HOME/.bashrc"
 
@@ -159,24 +172,25 @@ if [ "$DO_HOOKS" = "1" ]; then
     echo "  backed up existing settings.json → $BACKUP"
   fi
 
-  # Build space-separated list of hook.json paths to merge
-  HOOK_PATHS=()
+  # Ask select-hooks.py which hook.json files are installable:
+  #   default    → "default": true hooks whose .env keys are set
+  #   --all-hooks → every hook whose .env keys are set
+  #   --hooks=a,b → exactly those hooks (unknown names abort)
+  SELECT_ARGS=(--root "$ROOT")
   if [ -n "$HOOK_FILTER" ]; then
-    IFS=',' read -ra wanted <<< "$HOOK_FILTER"
-    shopt -s nullglob
-    for w in "${wanted[@]}"; do
-      for found in "$ROOT"/hooks/*/"$w"/hook.json; do
-        HOOK_PATHS+=("$found")
-      done
-    done
-    shopt -u nullglob
-  else
-    shopt -s nullglob
-    for f in "$ROOT"/hooks/*/*/hook.json; do
-      HOOK_PATHS+=("$f")
-    done
-    shopt -u nullglob
+    SELECT_ARGS+=(--names "$HOOK_FILTER")
+  elif [ "$ALL_HOOKS" = "1" ]; then
+    SELECT_ARGS+=(--all)
   fi
+
+  SELECTED="$(python3 "$ROOT/scripts/lib/select-hooks.py" "${SELECT_ARGS[@]}")"
+
+  HOOK_PATHS=()
+  while IFS= read -r hook_path; do
+    if [ -n "$hook_path" ]; then
+      HOOK_PATHS+=("$hook_path")
+    fi
+  done <<< "$SELECTED"
 
   if [ "${#HOOK_PATHS[@]}" -eq 0 ]; then
     echo "  no hooks matched filter"

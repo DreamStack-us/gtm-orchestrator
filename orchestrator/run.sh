@@ -19,10 +19,16 @@ set -euo pipefail
 REPO_ROOT="${CLAUDE_GTM_DIR:-$(cd "$(dirname "$0")/.." && pwd)}"
 
 if [ -f "$REPO_ROOT/.env" ]; then
+  # Preserve a caller-exported DRY_RUN: an empty `DRY_RUN=` line in .env must
+  # not clobber `DRY_RUN=1 run.sh ...` (tests and manual smoke runs rely on it).
+  _dry_run_preset="${DRY_RUN:-}"
   set -a
   # shellcheck disable=SC1091
   source "$REPO_ROOT/.env"
   set +a
+  if [ -n "$_dry_run_preset" ]; then
+    export DRY_RUN="$_dry_run_preset"
+  fi
 fi
 
 SERVICE="${1:-}"

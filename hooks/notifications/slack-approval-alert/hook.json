@@ -1,4 +1,8 @@
 {
+  "requires": [
+    "SLACK_WEBHOOK_URL"
+  ],
+  "default": true,
   "hooks": {
     "Notification": [
       {

@@ -1,4 +1,8 @@
 {
+  "requires": [
+    "HUBSPOT_TOKEN"
+  ],
+  "default": false,
   "hooks": {
     "PostToolUse": [
       {

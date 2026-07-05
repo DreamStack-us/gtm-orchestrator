@@ -1,4 +1,8 @@
 {
+  "requires": [
+    "NOTION_API_KEY"
+  ],
+  "default": false,
   "hooks": {
     "Stop": [
       {

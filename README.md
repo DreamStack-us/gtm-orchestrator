@@ -46,12 +46,17 @@ Skills = what to do. Agents = who does it. Hooks = when to act. Orchestrator = h
 ## Quickstart
 
 ```bash
-git clone https://github.com/janskuba/go-to-market-orchestrator.git
-cd go-to-market-orchestrator
+git clone https://github.com/DreamStack-us/gtm-orchestrator.git
+cd gtm-orchestrator
+cp .env.example .env   # fill in at least SLACK_WEBHOOK_URL
 ./scripts/install.sh
-# Fill in at least SLACK_WEBHOOK_URL in .env
 ./scripts/validate.sh
 ```
+
+The installer is `.env`-aware: it only wires hooks whose required keys are set,
+and only the safe default set (Slack notify/approval, skill loader, local
+transcript). Hooks that push to external systems or fire on every tool call
+stay dark until you opt in with `--hooks=<name>` or `--all-hooks`.
 
 Start Claude Code, give it any task, and watch your Slack channel light up when it finishes. Full walkthrough: [QUICKSTART.md](QUICKSTART.md).
 
@@ -208,7 +213,7 @@ Skip assembling hooks one by one. Each file is a complete `~/.claude/settings.js
 | Ops | [full-settings-ops.json](examples/full-settings-ops.json) | Cost tracker, Notion session log, daily digest, Zapier, n8n |
 | Design | [full-settings-design.json](examples/full-settings-design.json) | Figma export, design-to-Notion, Linear version, Notion design doc, Slack ping |
 
-Or just run `./scripts/install.sh` to install everything.
+Or run `./scripts/install.sh --all-hooks` to wire every hook whose `.env` keys are set.
 
 ---
 
