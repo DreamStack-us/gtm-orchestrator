@@ -1,4 +1,9 @@
 {
+  "requires": [
+    "AIRTABLE_TOKEN",
+    "AIRTABLE_BASE_ID"
+  ],
+  "default": false,
   "hooks": {
     "PostToolUse": [
       {

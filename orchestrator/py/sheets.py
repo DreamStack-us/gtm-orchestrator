@@ -59,6 +59,13 @@ def main():
                 f"ERROR: Google Sheets API returned HTTP {resp.status_code}: {resp.text}",
                 file=sys.stderr,
             )
+            if resp.status_code in (401, 403):
+                print(
+                    "HINT: plain API keys can only READ public spreadsheets; "
+                    "writes (append) require OAuth2 or a service account. "
+                    "See https://developers.google.com/sheets/api/guides/authorizing",
+                    file=sys.stderr,
+                )
             sys.exit(1)
         print(resp.text)
         print(f"INFO: sheets append succeeded (HTTP {resp.status_code})", file=sys.stderr)

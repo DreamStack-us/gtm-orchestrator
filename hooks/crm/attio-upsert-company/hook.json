@@ -1,4 +1,8 @@
 {
+  "requires": [
+    "ATTIO_API_KEY"
+  ],
+  "default": false,
   "hooks": {
     "PostToolUse": [
       {
